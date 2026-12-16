@@ -4,7 +4,7 @@ const tasks=[
  [14,10,'Timerkanäle','Zwei Kanäle, ein Timer','Stelle A auf 20 % und B auf 70 %. Kann nur Kanal B mit 1 kHz laufen, während A bei 500 Hz bleibt?',{f:500,a:20,b:70}],
  [14,11,'Heizleistung','Wie viel Leistung bekommt die Heizung?','Ein idealer Schalter legt 12 V oder 0 V an 24 Ω. Vergleiche den Mittelwert der Leistung mit dem Ergebnis aus der mittleren Spannung.',{f:500,g:40}],
  [13,9,'Signalbild','Zwei Perioden zeichnen','Zeichne zuerst 250 Hz bei 75 % Tastgrad. Prüfe anschließend die Impulsdauer und markiere eine ganze Periode.',{f:250,g:75}],
- [13,10,'RC-Filter','Liegen am Ausgang ständig 3 V an?','Vergleiche bei 60 % Tastgrad die Spannung am PWM-Pin mit der Spannung hinter dem RC-Tiefpass.',{g:60,r:10}],
+ [13,10,'Tiefpass (TP)','RC-Tiefpass · Wie wird aus PWM eine Gleichspannung?','Vergleiche bei 60 % Tastgrad die Spannung am PWM-Pin mit der Spannung hinter dem RC-Tiefpass.',{f:1000,g:60,r:10}],
  [13,11,'Vergleich','Was verändert den Mittelwert?','Vergleiche A, B und C auf derselben Zeitachse. Probiere danach 0 % und 100 % aus.',{f:500,g:25}],
  [13,12,'Zeitraster','Zehn Schritte für eine Periode','Markiere die ersten 30 % als EIN. Versuche anschließend, genau 35 % einzustellen.',{k:0}]
 ]
@@ -17,6 +17,7 @@ function start(){
  s={...defaults}
  $('#sheet').value=sheet
  $('nav').innerHTML=tasks.map(([a,b,c],j)=>a===sheet?'<button data-go="'+j+'" class="'+(i===j?'active':'')+'">'+b+' · '+c+'</button>':'').join('')
+ if(sheet===14)$('nav').innerHTML+='<button data-go="4">Tiefpass (TP) ↗</button>'
  $('#kicker').textContent='Seite '+(i===2||i>4?6:5)+'   /   Aufgabe '+num
  $('h1').textContent=title
  $('#lead').textContent=lead
@@ -29,10 +30,11 @@ function start(){
  function choices(a){html+='<div class="choices">'+a.map(([name,params])=>"<button data-set='"+JSON.stringify(params)+"'>"+name+"</button>").join('')+'</div>'}
  if(i===0){html+='<label>Schritte pro Periode · M</label>';choices([128,256,512,1024].map(m=>[m,{m}]));html+='<label>Timertakt <output>1 MHz</output></label>Ein Schritt dauert 1 µs. Beide Signale haben 50 % Tastgrad.'}
  if(i===5)choices([['A',{f:500,g:25}],['B',{f:1000,g:25}],['C',{f:500,g:50}]])
+ if(i===4)html+='<svg viewBox="0 0 280 112" role="img" aria-label="RC-Tiefpass mit Widerstand zwischen A und B und Kondensator von B nach Masse"><g fill="none" stroke="#284461" stroke-width="2.4"><path d="M16 43H78m60 0H264M194 43V69m-19 0h38m-38 7h38m-19 0v19m-14 0h28m-23 6h18m-13 6h8"/><rect x="78" y="34" width="60" height="18"/></g><circle cx="194" cy="43" r="4" fill="#284461"/><circle cx="16" cy="43" r="6" fill="#008777"/><circle cx="264" cy="43" r="6" fill="#bb6200"/><g font-size="15" font-weight="600"><text x="7" y="21" fill="#007668">A · PWM</text><text x="103" y="21">R</text><text x="274" y="21" text-anchor="end" fill="#a05200">B · Ausgang</text><text x="221" y="78">C</text><text id="ratio" x="7" y="85" fill="#175dc1"></text></g></svg>'
  if('f'in s)range('f',i===1?'Gemeinsame Frequenz':'Frequenz',100,1500,50,' Hz')
  if(i===1){range('a','Kanal A',0,100,1,' %');range('b','Kanal B',0,100,1,' %')}
  if('g'in s)range('g','Tastgrad',0,100,1,' %')
- if(i===4){range('r','Zeitkonstante RC',0.5,20,0.5,' ms');choices([['35 %',{g:35}],['60 %',{g:60}]])}
+ if(i===4){range('r','τ = R · C',0.5,20,0.5,' ms');choices([['35 %',{g:35}],['60 %',{g:60}]])}
  if(i===6){html+='<label>Letzter EIN-Schritt</label><div class="raster">'+Array.from({length:10},(_,k)=>'<button data-k="'+(k+1)+'">'+(k+1)+'</button>').join('')+'</div>';choices([['Alle AUS',{k:0}]])}
  $('#inputs').innerHTML=html+'<div class="hint"></div>'
  render()
@@ -98,19 +100,21 @@ function render(){
  line(L,238-65*g,X(span),238-65*g,'white',2,'6 5')
  show('Widerstand · 24 Ω','– – Mittelwert P',[['T',ms(T)],['Impuls / Pause',fmt(g*T)+' / '+fmt(T*(1-g))+' ms'],['Mittelwert U',volt(12*g)],['Mittelwert P',watts(6*g)]],'Mit dem Quadrat der mittleren Spannung erhältst du '+watts(6*g*g)+'. Vergleiche das mit der mittleren Leistung.','T = 1 / f, tᵢ = g · T, tₚ = T − tᵢ. Der Tastgrad g beträgt '+fmt(g)+'.<br>U̅ = g · 12 V = '+volt(g*12)+'<br>Pₘₐₓ = (12 V)² / 24 Ω = 6 W. In der Pause sind es 0 W.<br>P̅ = g · 6 W = '+watts(6*g)+'. Wer zuerst die Spannung mittelt und dann quadriert, rechnet mit g² statt g. Nur bei 0 % und 100 % stimmen beide Ergebnisse überein.')
  }else if(i===4){
- grid(4,4,'ms')
- wave(46,'PWM-Pin · 0 / 5 V',1,g,mint)
- label(L,161,'RC-Ausgang · 0 bis 5 V',gold)
- const high=5*(1-Math.exp(-g/r))/(1-Math.exp(-1/r)),low=high*Math.exp(-(1-g)/r)
+ grid(4*T,4,'ms')
+ wave(46,'A · PWM-Pin · 0 / 5 V',T,g,mint)
+ label(L,161,'B · Nach dem TP · 0 bis 5 V',gold)
+ const tau=r/T
+ $('#ratio').textContent='τ = '+fmt(tau,3)+' · T'
+ const high=5*(1-Math.exp(-g/tau))/(1-Math.exp(-1/tau)),low=high*Math.exp(-(1-g)/tau)
  let path=''
  for(let j=0;j<=800;j++){
- const t=j/200,u=t%1,v=u<g?5-(5-low)*Math.exp(-u/r):high*Math.exp(-(u-g)/r)
- path+=(j?'L':'M')+X(t)+' '+(238-v*13)
+ const t=j/200,u=t%1,v=u<g?5-(5-low)*Math.exp(-u/tau):high*Math.exp(-(u-g)/tau)
+ path+=(j?'L':'M')+X(t*T)+' '+(238-v*13)
  }
  for(let y of [173,238])line(L,y,X(span),y,'#496079')
  line(L,238-g*65,X(span),238-g*65,'white',2,'5 5')
  art+='<path stroke="'+gold+'" stroke-width="3" fill="none" d="'+path+'"/>'
- show('RC-Tiefpass','1 kHz · eingeschwungen',[['Mittelwert',volt(g*5)],['Minimum RC',volt(low)],['Maximum RC',volt(high)]],'Verkleinere RC. Wie verändert sich die Welligkeit um die gestrichelte Mittelwertlinie?','U̅ = g · 5 V = '+volt(g*5)+'. Bei 60 % schaltet der Pin zwischen 0 V und 5 V. Die 3 V sind der zeitliche Mittelwert. Der Kondensator lädt und entlädt sich. Ein größeres RC glättet stärker und reagiert langsamer. Das Modell nimmt einen unbelasteten Ausgang an.')
+ show('RC-Tiefpass','T = '+ms(T)+' · eingeschwungen',[['Mittelwert',volt(g*5)],['Minimum RC',volt(low)],['Maximum RC',volt(high)],['Restwelligkeit',fmt((high-low)*1000,1)+' mV']],'Verkleinere τ oder senke die Frequenz. Wie verändert sich die Welligkeit um den gestrichelten Mittelwert?','U̅ = g · 5 V = '+volt(g*5)+'. Bei 60 % schaltet der Pin zwischen 0 V und 5 V. Die 3 V sind der zeitliche Mittelwert. Der Kondensator lädt und entlädt sich. Ein größeres RC glättet stärker und reagiert langsamer. Die Restwelligkeit ist die Differenz zwischen Maximum und Minimum am Punkt B. Das Modell nimmt einen unbelasteten Ausgang an.')
  }else{
  grid(i===5?4:2*T,i===6? (W<480?4:10):(W<480&&i===3?4:8),'ms')
  if(i===6)for(let j=1;j<20;j++)line(X(j/10),36,X(j/10),238,'#51677e')
@@ -136,4 +140,3 @@ $('#inputs').oninput=e=>{s[e.target.id]=+e.target.value;render()}
 window.onhashchange=start
 window.onresize=render
 start()
-
