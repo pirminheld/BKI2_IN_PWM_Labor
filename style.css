@@ -91,3 +91,23 @@ h1{font-size:32px}
 aside,section{padding:16px}
 #plot svg{max-height:245px}
 }
+
+.filter aside label{margin:8px 0 0}
+.filter aside svg{height:104px;margin:6px auto}
+.filter .choices{margin:6px 0}
+.filter .hint{margin-top:10px;padding:8px}
+.filter #values{display:block;padding:0;border:0}
+.filter.predict #values{display:none}
+.filter table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.filter th,.filter td{padding:5px 0;text-align:right;border-top:1px solid #38506b}
+.filter th:first-child{text-align:left;color:#c1d3e6;font-weight:400}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 12px;font-size:15px}
+.legend span:first-child,.filter tr>:nth-child(2){color:#88c7ff}
+.legend span:nth-child(2):not(:last-child),.filter tr>:nth-child(3){color:#ffbc63}
+.filter input:disabled{cursor:default}
+@media(max-width:550px){
+.filter table,.legend{font-size:12px}
+.legend{gap:7px}
+.filter th,.filter td{max-width:31vw;overflow-wrap:anywhere}
+.filter #scale{max-width:46%}
+}
