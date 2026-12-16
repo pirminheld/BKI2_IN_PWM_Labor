@@ -54,3 +54,40 @@ label{margin-top:12px}
 #scale{font-size:12px;text-align:right}
 footer{font-size:14px}
 }
+
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.tools button{font-size:15px}
+#reveal{margin-left:auto;background:#e5efff;color:#124f9e}
+nav{margin:12px 0 20px;gap:5px}
+nav button{font-size:14px;padding:5px 8px}
+
+#share{margin-left:auto}
+.choices+.choices,.quiz,#pause,.bits{margin:12px 0}
+.bits{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bits button{font-size:12px;padding:6px 0}
+.bits b{display:block;font-size:16px}
+.quiz label,#ports label{flex-wrap:wrap;gap:5px;font-size:14px;margin:9px 0}
+.quiz select,#ports select{width:auto;padding:5px;order:0}
+.quiz small{color:#1658a6}
+.predict #values,.predict details,.predict .hint,.predict .quiz small{display:none}
+.predict #reveal{background:#175dc1;color:white}
+footer{flex-wrap:wrap}
+footer a{margin-right:auto}
+button:disabled{opacity:.5}
+#pause{width:100%}
+
+@media(max-width:700px){
+.tools{display:grid;grid-template-columns:1fr 1fr}
+.tools button{font-size:13px;padding:7px 3px}
+#reveal{grid-column:1/-1;margin:0}
+nav{display:grid;grid-template-columns:repeat(3,1fr)}
+nav button{font-size:12px;padding:6px 1px}
+}
+@media(min-width:851px) and (max-height:850px){
+header .bar{height:60px}
+.tools,nav{margin:8px 0}
+h1{font-size:32px}
+#lead{margin-bottom:12px}
+aside,section{padding:16px}
+#plot svg{max-height:245px}
+}

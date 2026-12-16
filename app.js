@@ -6,23 +6,29 @@ const tasks=[
  [13,9,'Signalbild','Zwei Perioden zeichnen','Zeichne zuerst 250 Hz bei 75 % Tastgrad. Prüfe anschließend die Impulsdauer und markiere eine ganze Periode.',{f:250,g:75}],
  [13,10,'Tiefpass (TP)','RC-Tiefpass · Wie wird aus PWM eine Gleichspannung?','Vergleiche bei 60 % Tastgrad die Spannung am PWM-Pin mit der Spannung hinter dem RC-Tiefpass.',{f:1000,g:60,r:10}],
  [13,11,'Vergleich','Was verändert den Mittelwert?','Vergleiche A, B und C auf derselben Zeitachse. Probiere danach 0 % und 100 % aus.',{f:500,g:25}],
- [13,12,'Zeitraster','Zehn Schritte für eine Periode','Markiere die ersten 30 % als EIN. Versuche anschließend, genau 35 % einzustellen.',{k:0}]
+ [13,12,'Zeitraster','Zehn Schritte für eine Periode','Markiere die ersten 30 % als EIN. Versuche anschließend, genau 35 % einzustellen.',{k:0}],...lessons
 ]
-let i,s,art,W,L=10,D,span
+let id,i,s,art,W,L=10,D,span
 const mint='#58e2ca',gold='#ffbc63',gray='#bad0e6'
 function start(){
  i=tasks.findIndex(t=>location.hash==='#'+t[0]+'-'+t[1])
- if(i<0)i=0
+ cancelAnimationFrame(animation)
+ if(i<0)i=7
+ id=tasks[i].slice(0,2).join('-')
  const [sheet,num,,title,lead,defaults]=tasks[i]
  s={...defaults}
- $('#sheet').value=sheet
- $('nav').innerHTML=tasks.map(([a,b,c],j)=>a===sheet?'<button data-go="'+j+'" class="'+(i===j?'active':'')+'">'+b+' · '+c+'</button>':'').join('')
- if(sheet===14)$('nav').innerHTML+='<button data-go="4">Tiefpass (TP) ↗</button>'
- $('#kicker').textContent='Seite '+(i===2||i>4?6:5)+'   /   Aufgabe '+num
+ document.querySelectorAll('.tools [data-go]').forEach(btn=>btn.classList.toggle('active',Number(btn.dataset.go)===(num===0?7:i===4?4:sheet===13?8:16)))
+ const list=tasks.map((t,j)=>[...t.slice(0,3),j]).filter(t=>t[0]===sheet&&t[1]>0).sort((a,b)=>a[1]-b[1])
+ $('nav').innerHTML=list.map(([a,b,c,j])=>'<button data-go="'+j+'" class="'+(i===j?'active':'')+'">'+(b?b+' · ':'')+c+'</button>').join('')
+ $('#kicker').textContent=num?'SW '+sheet+'   /   Seite '+Math.ceil(num/2)+'   /   Aufgabe '+num:'SW 13   /   Einstieg in die PWM'
+ $('#next').textContent=id==='13-12'?'Weiter zu SW 14 →':id==='14-11'?'Zum Einstieg ↻':'Nächste Aufgabe →'
+ $('#prev').disabled=num===0
+ phase=0
+ paused=matchMedia('(prefers-reduced-motion: reduce)').matches
  $('h1').textContent=title
  $('#lead').textContent=lead
  $('details').open=false
- $('#next').textContent=i===2||i===6?'Zur ersten Aufgabe ↻':'Nächste Aufgabe →'
+
  let html=''
  function range(key,label,min,max,step,unit){
  html+='<label for="'+key+'">'+label+'<output id="out'+key+'" data-unit="'+unit+'"></output></label><input id="'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+s[key]+'">'
@@ -33,9 +39,14 @@ function start(){
  if(i===4)html+='<svg viewBox="0 0 280 112" role="img" aria-label="RC-Tiefpass mit Widerstand zwischen A und B und Kondensator von B nach Masse"><g fill="none" stroke="#284461" stroke-width="2.4"><path d="M16 43H78m60 0H264M194 43V69m-19 0h38m-38 7h38m-19 0v19m-14 0h28m-23 6h18m-13 6h8"/><rect x="78" y="34" width="60" height="18"/></g><circle cx="194" cy="43" r="4" fill="#284461"/><circle cx="16" cy="43" r="6" fill="#008777"/><circle cx="264" cy="43" r="6" fill="#bb6200"/><g font-size="15" font-weight="600"><text x="7" y="21" fill="#007668">A · PWM</text><text x="103" y="21">R</text><text x="274" y="21" text-anchor="end" fill="#a05200">B · Ausgang</text><text x="221" y="78">C</text><text id="ratio" x="7" y="85" fill="#175dc1"></text></g></svg>'
  if('f'in s)range('f',i===1?'Gemeinsame Frequenz':'Frequenz',100,1500,50,' Hz')
  if(i===1){range('a','Kanal A',0,100,1,' %');range('b','Kanal B',0,100,1,' %')}
- if('g'in s)range('g','Tastgrad',0,100,1,' %')
+ if('g'in s&&!['13-5','13-6'].includes(id))range('g','Tastgrad',0,100,1,' %')
  if(i===4){range('r','τ = R · C',0.5,20,0.5,' ms');choices([['35 %',{g:35}],['60 %',{g:60}]])}
  if(i===6){html+='<label>Letzter EIN-Schritt</label><div class="raster">'+Array.from({length:10},(_,k)=>'<button data-k="'+(k+1)+'">'+(k+1)+'</button>').join('')+'</div>';choices([['Alle AUS',{k:0}]])}
+ if(i>=7){
+ const extra=controls(id,range,choices)
+ html+=extra
+ if(id==='13-0')html+='<button id="pause">'+(paused?'Zeitlupe starten':'Zeitlupe anhalten')+'</button>'
+ }
  $('#inputs').innerHTML=html+'<div class="hint"></div>'
  render()
 }
@@ -82,6 +93,7 @@ function render(){
  $('#values').innerHTML=values.map(([key,v])=>'<div><span>'+key+'</span><b>'+v+'</b></div>').join('')
  $('.hint').textContent=hint;$('#answer').innerHTML=answer
  }
+ if(i>=7)return lessonView(id,show)
  if(i===0){
  grid(1024,W<490?4:8,'µs')
  wave(46,'Auswahl · '+m+' Schritte',m,.5,mint)
@@ -126,17 +138,43 @@ function render(){
  show(i===6?'10 Schritte je Periode':'PWM-Signal',i===5?'– – Mittelwert':f+' Hz',[['Periode T',ms(T)],['Impuls tᵢ',ms(g*T)],['Pause tₚ',ms((1-g)*T)],['Mittelwert',volt(5*g)]],i===6?'Ein Schritt dauert 0,1 ms. '+k+' von 10 Schritten sind EIN.':g===0||g===1?'Konstanter Pegel. Ohne Flanken ist die eingestellte Frequenz am Pin nicht ablesbar.':i===5?'Vergleiche die Höhe der gestrichelten Linie bei A, B und C.':'Jede Periode beginnt mit HIGH. Die zweite beginnt bei '+ms(T)+'.',i===6?'T = 10 · 0,1 ms = 1 ms, also f = 1 kHz. Jeder Schritt entspricht 10 Prozentpunkten. 35 % erfordern 3,5 Schritte. Das geht mit ganzen Schritten in diesem Raster nicht.':'T = 1 / '+f+' Hz ≈ '+ms(T)+'<br>tᵢ = '+fmt(g)+' · T ≈ '+ms(g*T)+'<br>tₚ = T − tᵢ ≈ '+ms((1-g)*T)+'<br>U̅ = '+fmt(g)+' · 5 V = '+volt(5*g)+'. Bei gleichem HIGH-Pegel entscheidet allein der Tastgrad über den Mittelwert.')
  }
 }
-function go(j){location.hash=tasks[j].slice(0,2).join('-')}
-$('#sheet').onchange=e=>go(e.target.value==='14'?0:3)
-$('#next').onclick=()=>{go(i===2?0:i===6?3:i+1);scrollTo(0,0)}
+function go(j){scrollTo(0,0);location.hash=tasks[j].slice(0,2).join('-')}
+function move(dir){
+ const [sheet,num]=tasks[i]
+ const j=tasks.findIndex(t=>t[0]===sheet&&t[1]===num+dir)
+ go(j>=0?j:dir===-1?6:sheet===13?16:7)
+}
+$('#next').onclick=()=>move(1)
+$('#prev').onclick=()=>move(-1)
+$('#reveal').onclick=()=>{
+ const hidden=document.body.classList.toggle('predict')
+ $('#reveal').textContent=hidden?'Ergebnisse zeigen':'Ergebnisse ausblenden'
+ $('details').open=false
+ render()
+}
 $('#reset').onclick=start
 $('#share').onclick=()=>$('dialog').showModal()
 document.onclick=e=>{
- const d=e.target.dataset
+ const btn=e.target.closest('button')
+ if(!btn)return
+ const d=btn.dataset
+ if(btn.id==='pause'){paused=!paused;btn.textContent=paused?'Zeitlupe starten':'Zeitlupe anhalten';animateLED()}
+ if(d.bit){s.bits^=1<<Number(d.bit);render()}
  if(d.go)go(+d.go)
- if(d.set||d.k){Object.assign(s,d.set?JSON.parse(d.set):{k:+d.k});render()}
+ if(d.set||d.k){
+ const change=d.set?JSON.parse(d.set):{k:+d.k}
+ if(id==='14-6'&&change.bits)s.plus=0
+ Object.assign(s,change);render()
+ }
 }
-$('#inputs').oninput=e=>{s[e.target.id]=+e.target.value;render()}
+$('#inputs').oninput=e=>{const el=e.target
+ if(el.matches('input'))s[el.id]=+el.value
+ if(el.dataset.correct!==undefined){
+ const ok=el.value===el.dataset.correct
+ el.nextElementSibling.textContent=el.value===''?'':ok?'✓ Richtig':'Noch einmal prüfen'
+ return
+ }
+ render()}
 window.onhashchange=start
 window.onresize=render
 start()
